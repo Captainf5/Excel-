@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel 公式练习台 | 博派AI数据分析课</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --error: #dc2626;
+            --error-light: #fee2e2;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --radius: 12px;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+        
+        /* Header */
+        .header { text-align: center; margin-bottom: 2.5rem; }
+        .header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .header p { color: var(--text-secondary); font-size: 0.95rem; }
+        
+        /* Category Selector */
+        .category-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; justify-content: center; }
+        .cat-btn {
+            padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid var(--border);
+            background: var(--card); cursor: pointer; font-size: 0.85rem; transition: all 0.2s;
+        }
+        .cat-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .cat-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        
+        /* Question Card */
+        .card {
+            background: var(--card); border-radius: var(--radius); padding: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid var(--border); margin-bottom: 1.5rem;
+        }
+        .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .question-number { font-size: 0.8rem; color: var(--text-secondary); background: var(--bg); padding: 0.25rem 0.75rem; border-radius: 12px; }
+        .difficulty { font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 10px; }
+        .difficulty.easy { background: var(--success-light); color: var(--success); }
+        .difficulty.medium { background: #fef3c7; color: #d97706; }
+        .difficulty.hard { background: var(--error-light); color: var(--error); }
+
+        /* Scenario */
+        .scenario { background: var(--bg); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+        .scenario p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem; }
+        .scenario strong { color: var(--text); }
+
+        /* Data Table */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 1.25rem; border-radius: 8px; overflow: hidden; }
+        .data-table th { background: var(--primary); color: white; padding: 0.6rem 0.75rem; text-align: left; font-weight: 500; }
+        .data-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:nth-child(even) td { background: var(--bg); }
+
+        /* Question Text */
+        .question-text { font-size: 1rem; font-weight: 600; margin-bottom: 1.25rem; line-height: 1.5; }
+
+        /* Answer Input */
+        .answer-area { display: flex; gap: 0.75rem; align-items: stretch; }
+        .answer-input {
+            flex: 1; padding: 0.75rem 1rem; border: 2px solid var(--border); border-radius: 8px;
+            font-size: 0.95rem; font-family: 'Consolas', 'Courier New', monospace; outline: none; transition: border-color 0.2s;
+        }
+        .answer-input:focus { border-color: var(--primary); }
+        .answer-input.correct { border-color: var(--success); background: var(--success-light); }
+        .answer-input.wrong { border-color: var(--error); background: var(--error-light); }
+        .submit-btn {
+            padding: 0.75rem 1.5rem; background: var(--primary); color: white; border: none;
+            border-radius: 8px; font-size: 0.9rem; cursor: pointer; font-weight: 500; transition: all 0.2s; white-space: nowrap;
+        }
+        .submit-btn:hover { background: #1d4ed8; transform: translateY(-1px); }
+        .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
+
+        /* Feedback */
+        .feedback { margin-top: 1rem; padding: 1rem 1.25rem; border-radius: 8px; display: none; animation: fadeIn 0.3s; }
+        .feedback.show { display: block; }
+        .feedback.correct { background: var(--success-light); border: 1px solid #86efac; }
+        .feedback.wrong { background: var(--error-light); border: 1px solid #fca5a5; }
+        .feedback-title { font-weight: 600; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .feedback-title.correct { color: var(--success); }
+        .feedback-title.wrong { color: var(--error); }
+        .feedback-detail { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; }
+        .feedback-detail code { background: rgba(0,0,0,0.06); padding: 0.15rem 0.4rem; border-radius: 4px; font-family: Consolas, monospace; }
+
+        /* Progress */
+        .progress-bar { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .progress-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.3s; }
+        .progress-text { font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; }
+
+        /* Navigation */
+        .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
+        .nav-btn {
+            padding: 0.6rem 1.25rem; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--card); cursor: pointer; font-size: 0.85rem; transition: all 0.2s;
+        }
+        .nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Score Card */
+        .score-card { text-align: center; padding: 3rem 2rem; }
+        .score-big { font-size: 3rem; font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; }
+        .score-label { color: var(--text-secondary); margin-bottom: 1.5rem; }
+        .restart-btn { padding: 0.75rem 2rem; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+        .restart-btn:hover { background: #1d4ed8; }
+
+        /* Hint */
+        .hint-btn { background: none; border: none; color: var(--primary); cursor: pointer; font-size: 0.85rem; margin-top: 0.75rem; }
+        .hint-btn:hover { text-decoration: underline; }
+        .hint-text { margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); background: #fef9c3; padding: 0.75rem; border-radius: 6px; display: none; }
+        .hint-text.show { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 600px) {
+            .container { padding: 1rem; }
+            .card { padding: 1.25rem; }
+            .answer-area { flex-direction: column; }
+            .header h1 { font-size: 1.35rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Excel 公式练习台</h1>
+            <p>选择题目分类，填写正确公式，AI 实时判断并给出解析</p>
+        </div>
+
+        <div class="category-bar" id="categoryBar"></div>
+
+        <div class="progress-bar">
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <span class="progress-text" id="progressText">0/0</span>
+        </div>
+
+        <div class="card" id="questionCard">
+            <!-- 动态渲染 -->
+        </div>
+    </div>
+
+<script>
+// 题库数据
+const questionBank = {
+    '查找引用': [
+        {
+            id: 1,
+            difficulty: 'easy',
+            scenario: '销售数据表中，需要根据产品名称查找对应的单价。',
+            data: [
+                ['产品名称', '单价', '库存'],
+                ['苹果', '5.5', '100'],
+                ['香蕉', '3.2', '150'],
+                ['橙子', '4.8', '80']
+            ],
+            question: '在 D2 单元格中，编写公式查找"香蕉"的单价（假设产品名称在 A2:A4，单价在 B2:B4）',
+            answers: ['=VLOOKUP("香蕉",A2:C4,2,0)', '=VLOOKUP("香蕉",A2:C4,2,FALSE)', '=VLOOKUP("香蕉",$A$2:$C$4,2,0)'],
+            correctFormula: '=VLOOKUP("香蕉",A:C,2,0)',
+            explanation: 'VLOOKUP 用于垂直查找。语法：=VLOOKUP(查找值, 数据范围, 列号, 精确匹配)。这里查找"香蕉"，在第2列（单价列）返回值，0或FALSE表示精确匹配。',
+            hint: '使用 VLOOKUP 函数，查找值是"香蕉"，数据范围包含产品名称和单价，返回第2列'
+        },
+        {
+            id: 2,
+            difficulty: 'medium',
+            scenario: '员工信息表中，需要根据员工ID查找对应的部门。',
+            data: [
+                ['员工ID', '姓名', '部门', '工资'],
+                ['E001', '张三', '销售部', '8000'],
+                ['E002', '李四', '技术部', '12000'],
+                ['E003', '王五', '人事部', '7000']
+            ],
+            question: '在 F2 单元格中，使用 INDEX+MATCH 组合查找员工ID "E002" 的部门（ID在A2:A4，部门在C2:C4）',
+            answers: ['=INDEX(C2:C4,MATCH("E002",A2:A4,0))', '=INDEX(C:C,MATCH("E002",A:A,0))', '=INDEX($C$2:$C$4,MATCH("E002",$A$2:$A$4,0))'],
+            correctFormula: '=INDEX(C2:C4,MATCH("E002",A2:A4,0))',
+            explanation: 'INDEX+MATCH 是更灵活的查找方案。MATCH找到"E002"在A列的位置，INDEX根据该位置返回C列对应值。比VLOOKUP更强大，可以向左查找。',
+            hint: 'INDEX 返回指定位置的值，MATCH 找到查找值的位置，两者结合实现精确查找'
+        }
+    ],
+    '逻辑判断': [
+        {
+            id: 3,
+            difficulty: 'easy',
+            scenario: '学生成绩表中，需要根据分数判断是否及格（60分及以上为及格）。',
+            data: [
+                ['姓名', '分数', '结果'],
+                ['小明', '75', ''],
+                ['小红', '58', ''],
+                ['小刚', '92', '']
+            ],
+            question: '在 C2 单元格中，编写公式判断 B2 单元格的分数是否及格（≥60显示"及格"，否则显示"不及格"）',
+            answers: ['=IF(B2>=60,"及格","不及格")', '=IF(B2>=60,"及格","不及格")', '=IF($B2>=60,"及格","不及格")'],
+            correctFormula: '=IF(B2>=60,"及格","不及格")',
+            explanation: 'IF 函数用于逻辑判断。语法：=IF(条件, 条件为真时的值, 条件为假时的值)。这里判断B2是否≥60，是则返回"及格"，否则返回"不及格"。',
+            hint: '使用 IF 函数，条件是分数≥60'
+        },
+        {
+            id: 4,
+            difficulty: 'medium',
+            scenario: '销售提成计算：销售额≥10000提成15%，≥5000提成10%，否则5%。',
+            data: [
+                ['销售员', '销售额', '提成率'],
+                ['张三', '12000', ''],
+                ['李四', '6000', ''],
+                ['王五', '3000', '']
+            ],
+            question: '在 C2 单元格中，编写公式计算提成率（B2的值）',
+            answers: ['=IF(B2>=10000,15%,IF(B2>=5000,10%,5%))', '=IF(B2>=10000,0.15,IF(B2>=5000,0.1,0.05))', '=IF($B2>=10000,15%,IF($B2>=5000,10%,5%))'],
+            correctFormula: '=IF(B2>=10000,15%,IF(B2>=5000,10%,5%))',
+            explanation: '嵌套 IF 实现多条件判断。从大到小判断：先判断≥10000，不满足则判断≥5000，都不满足则为5%。注意判断顺序很重要。',
+            hint: '使用嵌套 IF，先判断最高条件，再判断次高条件'
+        }
+    ],
+    '统计聚合': [
+        {
+            id: 5,
+            difficulty: 'easy',
+            scenario: '销售数据表中，需要计算"北京"地区的总销售额。',
+            data: [
+                ['地区', '销售额'],
+                ['北京', '15000'],
+                ['上海', '20000'],
+                ['北京', '12000'],
+                ['广州', '18000'],
+                ['北京', '8000']
+            ],
+            question: '在 D2 单元格中，编写公式计算"北京"的总销售额（地区在A2:A6，销售额在B2:B6）',
+            answers: ['=SUMIF(A2:A6,"北京",B2:B6)', '=SUMIF(A:A,"北京",B:B)', '=SUMIF($A$2:$A$6,"北京",$B$2:$B$6)'],
+            correctFormula: '=SUMIF(A2:A6,"北京",B2:B6)',
+            explanation: 'SUMIF 用于条件求和。语法：=SUMIF(条件范围, 条件, 求和范围)。这里在A列查找"北京"，对对应的B列销售额求和。',
+            hint: '使用 SUMIF 函数，条件范围是地区列，条件是"北京"，求和范围是销售额列'
+        },
+        {
+            id: 6,
+            difficulty: 'hard',
+            scenario: '计算"北京"地区且销售额>10000的记录数量。',
+            data: [
+                ['地区', '销售额'],
+                ['北京', '15000'],
+                ['上海', '20000'],
+                ['北京', '8000'],
+                ['北京', '12000']
+            ],
+            question: '在 D2 单元格中，编写公式统计满足条件的数量',
+            answers: ['=COUNTIFS(A2:A5,"北京",B2:B5,">10000")', '=COUNTIFS(A:A,"北京",B:B,">10000")', '=COUNTIFS($A$2:$A$5,"北京",$B$2:$B$5,">10000")'],
+            correctFormula: '=COUNTIFS(A2:A5,"北京",B2:B5,">10000")',
+            explanation: 'COUNTIFS 用于多条件计数。语法：=COUNTIFS(范围1, 条件1, 范围2, 条件2, ...)。可以设置多个条件，所有条件同时满足才计数。',
+            hint: '使用 COUNTIFS 函数，设置两个条件：地区="北京" 且 销售额>10000'
+        }
+    ]
+};
+
+// 状态管理
+let state = {
+    currentCategory: '查找引用',
+    currentQuestionIndex: 0,
+    score: 0,
+    attempted: 0,
+    userAnswers: {}
+};
+
+// 初始化
+function init() {
+    renderCategories();
+    renderQuestion();
+    updateProgress();
+}
+
+// 渲染分类按钮
+function renderCategories() {
+    const categoryBar = document.getElementById('categoryBar');
+    Object.keys(questionBank).forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `cat-btn ${cat === state.currentCategory ? 'active' : ''}`;
+        btn.textContent = cat;
+        btn.onclick = () => switchCategory(cat);
+        categoryBar.appendChild(btn);
+    });
+}
+
+// 切换分类
+function switchCategory(cat) {
+    state.currentCategory = cat;
+    state.currentQuestionIndex = 0;
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent === cat);
+    });
+    renderQuestion();
+    updateProgress();
+}
+
+// 渲染题目
+function renderQuestion() {
+    const questions = questionBank[state.currentCategory];
+    const q = questions[state.currentQuestionIndex];
+    const card = document.getElementById('questionCard');
+    
+    // 构建数据表格
+    let tableHTML = '<table class="data-table">';
+    q.data.forEach((row, i) => {
+        tableHTML += '<tr>';
+        row.forEach(cell => {
+            tableHTML += i === 0 ? `<th>${cell}</th>` : `<td>${cell}</td>`;
+        });
+        tableHTML += '</tr>';
+    });
+    tableHTML += '</table>';
+    
+    card.innerHTML = `
+        <div class="question-header">
+            <span class="question-number">题目 ${state.currentQuestionIndex + 1} / ${questions.length}</span>
+            <span class="difficulty ${q.difficulty}">
+                ${q.difficulty === 'easy' ? '简单' : q.difficulty === 'medium' ? '中等' : '困难'}
+            </span>
+        </div>
+        <div class="scenario">
+            <p><strong>场景：</strong>${q.scenario}</p>
+        </div>
+        ${tableHTML}
+        <div class="question-text">${q.question}</div>
+        <div class="answer-area">
+            <input type="text" class="answer-input" id="answerInput" placeholder="输入你的公式，例如：=VLOOKUP(...)">
+            <button class="submit-btn" onclick="checkAnswer()">提交答案</button>
+        </div>
+        <button class="hint-btn" onclick="toggleHint()">💡 需要提示？</button>
+        <div class="hint-text" id="hintText">${q.hint}</div>
+        <div class="feedback" id="feedback"></div>
+        <div class="nav-bar">
+            <button class="nav-btn" onclick="prevQuestion()" ${state.currentQuestionIndex === 0 ? 'disabled' : ''}>上一题</button>
+            <button class="nav-btn" onclick="nextQuestion()" ${state.currentQuestionIndex === questions.length - 1 ? 'disabled' : ''}>下一题</button>
+        </div>
+    `;
+    
+    // 恢复用户答案
+    const savedAnswer = state.userAnswers[`${state.currentCategory}-${q.id}`];
+    if (savedAnswer) {
+        document.getElementById('answerInput').value = savedAnswer.answer;
+        if (savedAnswer.isCorrect !== undefined) {
+            showFeedback(savedAnswer.isCorrect, q);
+        }
+    }
+}
+
+// 检查答案
+function checkAnswer() {
+    const input = document.getElementById('answerInput');
+    const userAnswer = input.value.trim();
+    
+    if (!userAnswer) {
+        alert('请输入公式');
+        return;
+    }
+    
+    const questions = questionBank[state.currentCategory];
+    const q = questions[state.currentQuestionIndex];
+    
+    // 公式验证逻辑
+    const isCorrect = validateFormula(userAnswer, q.answers);
+    
+    // 保存答案
+    const key = `${state.currentCategory}-${q.id}`;
+    if (!state.userAnswers[key]) {
+        state.attempted++;
+    }
+    state.userAnswers[key] = { answer: userAnswer, isCorrect };
+    
+    if (isCorrect && !state.userAnswers[key].scored) {
+        state.score++;
+        state.userAnswers[key].scored = true;
+    }
+    
+    showFeedback(isCorrect, q);
+    updateProgress();
+}
+
+// 公式验证（智能匹配）
+function validateFormula(userFormula, correctAnswers) {
+    const normalized = userFormula.toUpperCase().replace(/\s+/g, '');
+    return correctAnswers.some(answer => {
+        const normalizedAnswer = answer.toUpperCase().replace(/\s+/g, '');
+        return normalized === normalizedAnswer;
+    });
+}
+
+// 显示反馈
+function showFeedback(isCorrect, question) {
+    const feedback = document.getElementById('feedback');
+    const input = document.getElementById('answerInput');
+    
+    input.className = `answer-input ${isCorrect ? 'correct' : 'wrong'}`;
+    feedback.className = `feedback ${isCorrect ? 'correct' : 'wrong'} show`;
+    
+    feedback.innerHTML = `
+        <div class="feedback-title ${isCorrect ? 'correct' : 'wrong'}">
+            ${isCorrect ? '✓ 回答正确！' : '✗ 答案有误'}
+        </div>
+        <div class="feedback-detail">
+            ${isCorrect ? 
+                `<p>很好！你已经掌握了这个公式的用法。</p>` :
+                `<p><strong>正确答案：</strong><code>${question.correctFormula}</code></p>`
+            }
+            <p><strong>解析：</strong>${question.explanation}</p>
+        </div>
+    `;
+}
+
+// 切换提示
+function toggleHint() {
+    const hint = document.getElementById('hintText');
+    hint.classList.toggle('show');
+}
+
+// 上一题/下一题
+function prevQuestion() {
+    if (state.currentQuestionIndex > 0) {
+        state.currentQuestionIndex--;
+        renderQuestion();
+        updateProgress();
+    }
+}
+
+function nextQuestion() {
+    const questions = questionBank[state.currentCategory];
+    if (state.currentQuestionIndex < questions.length - 1) {
+        state.currentQuestionIndex++;
+        renderQuestion();
+        updateProgress();
+    }
+}
+
+// 更新进度
+function updateProgress() {
+    const questions = questionBank[state.currentCategory];
+    const answered = Object.keys(state.userAnswers).filter(k => k.startsWith(state.currentCategory)).length;
+    const total = questions.length;
+    const percentage = (answered / total) * 100;
+    
+    document.getElementById('progressFill').style.width = `${percentage}%`;
+    document.getElementById('progressText').textContent = `${answered}/${total}`;
+}
+
+// 页面加载时初始化
+window.onload = init;
+</script>
+</body>
+</html>
